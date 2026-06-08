@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock Test Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --card: #1c2030;
+    --border: #2a2f42;
+    --accent: #6c8aff;
+    --accent2: #ff6c8a;
+    --accent3: #6cffc8;
+    --text: #e8eaf2;
+    --muted: #6b7094;
+    --success: #4ade80;
+    --warning: #facc15;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 48px;
+    border-left: 3px solid var(--accent);
+    padding-left: 20px;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 32px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 7px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .tab:hover { color: var(--text); background: var(--border); }
+
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Form elements */
+  .form-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 140px;
+  }
+
+  label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--card); }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #8aa3ff; transform: translateY(-1px); }
+
+  .btn-danger {
+    background: none;
+    border: 1px solid #ff4466;
+    color: #ff4466;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+  .btn-danger:hover { background: #ff446618; }
+
+  /* Lists */
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+  }
+
+  .list-item .meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .score-badge {
+    font-size: 0.88rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent3);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 32px 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Subjects list inline */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    color: var(--text);
+  }
+
+  .tag button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0;
+    line-height: 1;
+  }
+  .tag button:hover { color: var(--accent2); }
+
+  /* Graph panel */
+  .graph-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    align-items: flex-end;
+  }
+
+  .chart-type-btns {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .chart-type-btn {
+    padding: 7px 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 5px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+
+  .chart-type-btn:hover { color: var(--text); }
+
+  .chart-type-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .chart-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    min-height: 380px;
+  }
+
+  #chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 100px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-card .num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+
+  .stat-card .lbl {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--success);
+    color: #0a2010;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 1000;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.4rem; }
+    .form-row { flex-direction: column; }
+    .form-group { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Mock Test <span>Tracker</span></h1>
+    <p>// track · analyse · improve</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tests')">📋 Tests</button>
+    <button class="tab" onclick="switchTab('subjects')">📚 Subjects</button>
+    <button class="tab" onclick="switchTab('scores')">✏️ Scores</button>
+    <button class="tab" onclick="switchTab('graphs')">📊 Graphs</button>
+  </div>
+
+  <!-- TESTS PANEL -->
+  <div id="panel-tests" class="panel active">
+    <div class="card">
+      <div class="card-title">Add New Mock Test</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Test Name</label>
+          <input type="text" id="test-name-input" placeholder="e.g. JEE Mock 3, NEET Practice…" />
+        </div>
+        <div class="form-group" style="flex:0">
+          <label>Date</label>
+          <input type="date" id="test-date-input" />
+        </div>
+        <button class="btn btn-primary" onclick="addTest()">Add Test</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">All Tests</div>
+      <div id="tests-list"><div class="empty-state">no tests yet. add one above ↑</div></div>
+    </div>
+  </div>
+
+  <!-- SUBJECTS PANEL -->
+  <div id="panel-subjects" class="panel">
+    <div class="card">
+      <div class="card-title">Add Subject</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Subject Name</label>
+          <input type="text" id="subject-input" placeholder="e.g. Physics, Maths, History…" />
+        </div>
+        <button class="btn btn-primary" onclick="addSubject()">Add Subject</button>
+      </div>
+      <div id="subjects-tags" class="tags"></div>
+    </div>
+  </div>
+
+  <!-- SCORES PANEL -->
+  <div id="panel-scores" class="panel">
+    <div class="card">
+      <div class="card-title">Log a Score</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Test</label>
+          <select id="score-test-select"><option value="">— select test —</option></select>
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <select id="score-subject-select"><option value="">— select subject —</option></select>
+        </div>
+        <div class="form-group" style="flex:0;min-width:90px">
+          <label>Score</label>
+          <input type="number" id="score-value-input" placeholder="85" min="0" max="9999" />
+        </div>
+        <div class="form-group" style="flex:0;min-width:90px">
+          <label>Max Marks</label>
+          <input type="number" id="score-max-input" placeholder="100" min="1" max="9999" />
+        </div>
+        <button class="btn btn-primary" onclick="addScore()">Log Score</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Score Log</div>
+      <div id="scores-list"><div class="empty-state">no scores yet. log one above ↑</div></div>
+    </div>
+  </div>
+
+  <!-- GRAPHS PANEL -->
+  <div id="panel-graphs" class="panel">
+
+    <div class="stats-row" id="stats-row"></div>
+
+    <div class="graph-controls">
+      <div class="form-group" style="min-width:180px">
+        <label>Filter by Subject</label>
+        <select id="graph-subject-filter" onchange="renderChart()">
+          <option value="ALL">All Subjects (Total / Avg %)</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;margin-bottom:6px">Chart Type</label>
+        <div class="chart-type-btns">
+          <button class="chart-type-btn active" onclick="setChartType('bar', this)">Bar</button>
+          <button class="chart-type-btn" onclick="setChartType('line', this)">Line</button>
+          <button class="chart-type-btn" onclick="setChartType('area', this)">Area</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <div id="chart-empty">add tests & scores to see graphs</div>
+      <canvas id="main-chart" style="display:none"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────
+const DB_KEY = 'mtt_v1';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || { tests: [], subjects: [], scores: [] }; }
+  catch { return { tests: [], subjects: [], scores: [] }; }
+}
+
+function save(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+let db = load();
+let chartType = 'bar';
+let chartInst = null;
+
+// ── UTILS ──────────────────────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+// ── TABS ───────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['tests', 'subjects', 'scores', 'graphs'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'scores') populateScoreSelects();
+  if (name === 'graphs') { populateGraphFilter(); renderChart(); renderStats(); }
+}
+
+// ── TESTS ──────────────────────────────────────────────────────────────
+function addTest() {
+  const name = document.getElementById('test-name-input').value.trim();
+  const date = document.getElementById('test-date-input').value || todayStr();
+  if (!name) { alert('Enter a test name'); return; }
+  db.tests.push({ id: uid(), name, date });
+  save(db);
+  document.getElementById('test-name-input').value = '';
+  renderTests();
+  toast('Test added ✓');
+}
+
+function deleteTest(id) {
+  if (!confirm('Delete this test and its scores?')) return;
+  db.tests = db.tests.filter(t => t.id !== id);
+  db.scores = db.scores.filter(s => s.testId !== id);
+  save(db);
+  renderTests();
+  toast('Test deleted');
+}
+
+function renderTests() {
+  const el = document.getElementById('tests-list');
+  if (!db.tests.length) { el.innerHTML = '<div class="empty-state">no tests yet. add one above ↑</div>'; return; }
+  el.innerHTML = [...db.tests].reverse().map(t => {
+    const count = db.scores.filter(s => s.testId === t.id).length;
+    return `<div class="list-item">
+      <div>
+        <strong>${esc(t.name)}</strong>
+        <span class="meta"> · ${t.date}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge">${count} score${count !== 1 ? 's' : ''}</span>
+        <button class="btn btn-danger" onclick="deleteTest('${t.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SUBJECTS ───────────────────────────────────────────────────────────
+function addSubject() {
+  const name = document.getElementById('subject-input').value.trim();
+  if (!name) { alert('Enter a subject name'); return; }
+  if (db.subjects.find(s => s.name.toLowerCase() === name.toLowerCase())) { alert('Subject already exists'); return; }
+  db.subjects.push({ id: uid(), name });
+  save(db);
+  document.getElementById('subject-input').value = '';
+  renderSubjects();
+  toast('Subject added ✓');
+}
+
+function deleteSubject(id) {
+  if (!confirm('Delete this subject and its scores?')) return;
+  db.subjects = db.subjects.filter(s => s.id !== id);
+  db.scores = db.scores.filter(s => s.subjectId !== id);
+  save(db);
+  renderSubjects();
+  toast('Subject deleted');
+}
+
+function renderSubjects() {
+  const el = document.getElementById('subjects-tags');
+  if (!db.subjects.length) { el.innerHTML = ''; return; }
+  el.innerHTML = db.subjects.map(s =>
+    `<div class="tag">${esc(s.name)}<button onclick="deleteSubject('${s.id}')">×</button></div>`
+  ).join('');
+}
+
+// ── SCORES ─────────────────────────────────────────────────────────────
+function populateScoreSelects() {
+  const ts = document.getElementById('score-test-select');
+  const ss = document.getElementById('score-subject-select');
+  ts.innerHTML = '<option value="">— select test —</option>' +
+    db.tests.map(t => `<option value="${t.id}">${esc(t.name)} (${t.date})</option>`).join('');
+  ss.innerHTML = '<option value="">— select subject —</option>' +
+    db.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+}
+
+function addScore() {
+  const testId = document.getElementById('score-test-select').value;
+  const subjectId = document.getElementById('score-subject-select').value;
+  const val = parseFloat(document.getElementById('score-value-input').value);
+  const max = parseFloat(document.getElementById('score-max-input').value) || 100;
+  if (!testId || !subjectId) { alert('Select a test and subject'); return; }
+  if (isNaN(val)) { alert('Enter a valid score'); return; }
+
+  // Replace if same test+subject combo exists
+  db.scores = db.scores.filter(s => !(s.testId === testId && s.subjectId === subjectId));
+  db.scores.push({ id: uid(), testId, subjectId, score: val, max });
+  save(db);
+  document.getElementById('score-value-input').value = '';
+  document.getElementById('score-max-input').value = '';
+  renderScores();
+  toast('Score logged ✓');
+}
+
+function deleteScore(id) {
+  db.scores = db.scores.filter(s => s.id !== id);
+  save(db);
+  renderScores();
+  toast('Score deleted');
+}
+
+function renderScores() {
+  const el = document.getElementById('scores-list');
+  if (!db.scores.length) { el.innerHTML = '<div class="empty-state">no scores yet. log one above ↑</div>'; return; }
+
+  const rows = db.scores.map(s => {
+    const test = db.tests.find(t => t.id === s.testId);
+    const subj = db.subjects.find(sub => sub.id === s.subjectId);
+    const pct = ((s.score / s.max) * 100).toFixed(1);
+    return { s, test, subj, pct };
+  }).filter(r => r.test && r.subj)
+    .sort((a, b) => (b.test.date || '').localeCompare(a.test.date || ''));
+
+  el.innerHTML = rows.map(({ s, test, subj, pct }) =>
+    `<div class="list-item">
+      <div>
+        <strong>${esc(test.name)}</strong>
+        <span class="meta"> · ${test.date}</span>
+        <br><span style="font-size:0.8rem;color:var(--muted)">${esc(subj.name)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="score-badge">${s.score}/${s.max} <span style="color:var(--muted);font-size:0.75rem">(${pct}%)</span></span>
+        <button class="btn btn-danger" onclick="deleteScore('${s.id}')">✕</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+// ── GRAPHS ─────────────────────────────────────────────────────────────
+function populateGraphFilter() {
+  const sel = document.getElementById('graph-subject-filter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="ALL">All Subjects (Avg %)</option>' +
+    db.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  if (db.subjects.find(s => s.id === cur)) sel.value = cur;
+}
+
+function setChartType(type, btn) {
+  chartType = type;
+  document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderChart();
+}
+
+function renderChart() {
+  const canvas = document.getElementById('main-chart');
+  const empty = document.getElementById('chart-empty');
+  const subjectId = document.getElementById('graph-subject-filter').value;
+
+  if (!db.tests.length || !db.scores.length) {
+    canvas.style.display = 'none';
+    empty.style.display = 'flex';
+    return;
+  }
+
+  // Build labels (tests, sorted by date)
+  const sortedTests = [...db.tests].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  let labels, datasets;
+
+  if (subjectId === 'ALL') {
+    // One dataset per subject, showing % for each test
+    labels = sortedTests.map(t => t.name);
+    const palette = ['#6c8aff','#ff6c8a','#6cffc8','#ffd46c','#c86cff','#6cdeff','#ff9d6c'];
+    datasets = db.subjects.map((subj, i) => {
+      const data = sortedTests.map(test => {
+        const sc = db.scores.find(s => s.testId === test.id && s.subjectId === subj.id);
+        return sc ? +((sc.score / sc.max) * 100).toFixed(1) : null;
+      });
+      if (data.every(d => d === null)) return null;
+      const color = palette[i % palette.length];
+      return makeDataset(subj.name, data, color);
+    }).filter(Boolean);
+  } else {
+    // Single subject across tests
+    const subj = db.subjects.find(s => s.id === subjectId);
+    labels = sortedTests.map(t => t.name);
+    const data = sortedTests.map(test => {
+      const sc = db.scores.find(s => s.testId === test.id && s.subjectId === subjectId);
+      return sc ? +((sc.score / sc.max) * 100).toFixed(1) : null;
+    });
+    datasets = [makeDataset(subj ? subj.name : 'Subject', data, '#6c8aff')];
+  }
+
+  if (!datasets.length) {
+    canvas.style.display = 'none';
+    empty.style.display = 'flex';
+    return;
+  }
+
+  canvas.style.display = 'block';
+  empty.style.display = 'none';
+
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+
+  const isArea = chartType === 'area';
+  const chartJsType = (chartType === 'bar') ? 'bar' : 'line';
+
+  chartInst = new Chart(canvas, {
+    type: chartJsType,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      animation: { duration: 400 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: { color: '#9098c0', font: { family: 'Sora', size: 12 }, boxWidth: 14 }
+        },
+        tooltip: {
+          backgroundColor: '#1c2030',
+          borderColor: '#2a2f42',
+          borderWidth: 1,
+          titleColor: '#e8eaf2',
+          bodyColor: '#9098c0',
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y + '%' : 'N/A'}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6b7094', font: { family: 'Sora', size: 11 }, maxRotation: 35 },
+          grid: { color: '#2a2f4255' }
+        },
+        y: {
+          min: 0, max: 100,
+          ticks: {
+            color: '#6b7094',
+            font: { family: 'JetBrains Mono', size: 11 },
+            callback: v => v + '%'
+          },
+          grid: { color: '#2a2f4255' }
+        }
+      }
+    }
+  });
+
+  function makeDataset(label, data, color) {
+    const base = {
+      label, data,
+      borderColor: color,
+      backgroundColor: chartType === 'bar'
+        ? color + 'cc'
+        : isArea ? color + '33' : color + '00',
+      borderWidth: chartType === 'bar' ? 0 : 2.5,
+      pointBackgroundColor: color,
+      pointRadius: chartType === 'bar' ? 0 : 5,
+      pointHoverRadius: 7,
+      tension: 0.35,
+      spanGaps: true,
+    };
+    if (isArea) base.fill = true;
+    return base;
+  }
+}
+
+function renderStats() {
+  const el = document.getElementById('stats-row');
+  const totalTests = db.tests.length;
+  const totalScores = db.scores.length;
+  const avgPct = db.scores.length
+    ? (db.scores.reduce((acc, s) => acc + (s.score / s.max) * 100, 0) / db.scores.length).toFixed(1)
+    : '—';
+  const best = db.scores.length
+    ? Math.max(...db.scores.map(s => (s.score / s.max) * 100)).toFixed(1)
+    : '—';
+
+  el.innerHTML = [
+    { num: totalTests, lbl: 'Tests' },
+    { num: db.subjects.length, lbl: 'Subjects' },
+    { num: totalScores, lbl: 'Scores Logged' },
+    { num: avgPct !== '—' ? avgPct + '%' : '—', lbl: 'Avg Score' },
+    { num: best !== '—' ? best + '%' : '—', lbl: 'Best Score' },
+  ].map(s => `<div class="stat-card"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+}
+
+// ── ESCAPE ─────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────
+document.getElementById('test-date-input').value = todayStr();
+renderTests();
+renderSubjects();
+
+document.getElementById('subject-input').addEventListener('keydown', e => { if (e.key === 'Enter') addSubject(); });
+document.getElementById('test-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') addTest(); });
+</script>
+</body>
+</html>
